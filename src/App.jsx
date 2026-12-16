@@ -4104,6 +4104,20 @@ function ThemeToggle({ theme, onChange }) {
 
 function Navigation({ sections, locale, onLocaleChange, theme, onThemeChange }) {
   const [menuOpen, setMenuOpen] = useState(false)
+  const menuTriggerRef = useRef(null)
+  const menuPanelRef = useRef(null)
+  useEffect(() => {
+    if (!menuOpen) return
+    menuPanelRef.current?.querySelector('button')?.focus()
+    const closeOnEscape = (event) => {
+      if (event.key === 'Escape') setMenuOpen(false)
+    }
+    document.addEventListener('keydown', closeOnEscape)
+    return () => {
+      document.removeEventListener('keydown', closeOnEscape)
+      menuTriggerRef.current?.focus()
+    }
+  }, [menuOpen])
   const { openSections, toggleSection, isActivePath, isWithinSection } = useNavState()
   const [searchQuery, setSearchQuery] = useState('')
   const [isPlaying, setIsPlaying] = useState(false)
@@ -4160,25 +4174,14 @@ function Navigation({ sections, locale, onLocaleChange, theme, onThemeChange }) 
 
   return (
     <>
-      {/* Mobile top bar with hamburger + toggles */}
-      <div className="flex items-center justify-between border-b border-stone-200 bg-[#fdfcfb] px-4 py-3 md:hidden">
+      <header className="sticky top-0 z-30 flex items-center justify-between border-b border-stone-200 bg-[#fdfcfb] px-4 py-3">
         <h1 className="text-base font-semibold tracking-[0.2em] uppercase text-stone-900">TIME GAP CASHFLOW</h1>
-        <div className="flex gap-3 items-center">
-          <div className="flex flex-col gap-1 items-end">
-            <ThemeToggle theme={theme} onChange={onThemeChange} />
-            <LocaleToggle locale={locale} onChange={onLocaleChange} />
-            <button
-              onClick={togglePlay}
-              className="inline-flex items-center gap-1 rounded-md border border-stone-200 bg-white px-3 py-2 text-xs font-medium shadow-sm hover:bg-stone-50 text-stone-800"
-              aria-label={isPlaying ? 'Pause audio' : 'Play audio'}
-            >
-              {isPlaying ? <Pause size={14} /> : <Play size={14} />}
-              {isPlaying ? (locale === 'en' ? 'Pause' : 'Pauze') : 'Play'}
-            </button>
-          </div>
           <button
             onClick={() => setMenuOpen((o) => !o)}
             className="inline-flex justify-center items-center w-10 h-10 rounded-md border border-stone-200 text-stone-700 hover:bg-stone-50"
+            ref={menuTriggerRef}
+            aria-controls="docs-navigation"
+            aria-expanded={menuOpen}
             aria-label={menuOpen ? 'Sluit menu' : 'Open menu'}
           >
             <div className="space-y-1.5">
@@ -4187,18 +4190,17 @@ function Navigation({ sections, locale, onLocaleChange, theme, onThemeChange }) 
               <span className="block h-0.5 w-5 bg-stone-900" />
             </div>
           </button>
-        </div>
-      </div>
+      </header>
 
-      {menuOpen && <div className="fixed inset-0 z-10 bg-stone-900/20 md:hidden" onClick={() => setMenuOpen(false)} />}
+      {menuOpen && <div className="fixed inset-0 z-10 bg-stone-900/20" onClick={() => setMenuOpen(false)} />}
       <aside
-        className={`z-20 border-r border-stone-200 bg-[#fdfcfb] transition-all duration-200 md:static md:block md:h-auto md:w-72 lg:w-80 ${
-          menuOpen ? 'fixed inset-y-0 left-0 w-4/5 max-w-xs shadow-lg' : 'hidden md:block'
-        }`}
+        id="docs-navigation"
+        ref={menuPanelRef}
+        hidden={!menuOpen}
+        className="fixed inset-y-0 left-0 z-20 w-4/5 max-w-sm overflow-y-auto border-r border-stone-200 bg-[#fdfcfb] pt-16 shadow-lg"
       >
-        <div className="flex justify-between items-center px-4 py-3 border-b border-stone-200 md:px-5">
-          <h1 className="text-base font-semibold tracking-[0.2em] uppercase text-stone-900 md:text-lg">TIME GAP CASHFLOW</h1>
-          <div className="hidden flex-col gap-2 items-end md:flex">
+        <div className="flex items-center px-4 py-3 border-b border-stone-200">
+          <div className="flex flex-wrap gap-2 items-center">
             <ThemeToggle theme={theme} onChange={onThemeChange} />
             <LocaleToggle locale={locale} onChange={onLocaleChange} />
             <button
@@ -4610,7 +4612,7 @@ function PageLayout({ sections, locale, onLocaleChange, theme, onThemeChange }) 
   }, [sectionSlug, childSlug, sections, locale])
 
   return (
-    <div className={`flex min-h-screen flex-col md:flex-row ${
+    <div className={`flex min-h-screen flex-col ${
       theme === 'dark' ? 'bg-slate-950 text-slate-50' : 'bg-[#fdfcfb] text-stone-900'
     }`}>
       <Navigation sections={sections} locale={locale} onLocaleChange={onLocaleChange} theme={theme} onThemeChange={onThemeChange} />
